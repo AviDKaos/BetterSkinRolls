@@ -47,3 +47,8 @@ Weapons whose skins are all unlocked stop showing up on the slot machine, with t
   host (local change), vanilla client, Skip off.
 - **1.0.0 published 2026-11-18**: https://thunderstore.io/c/how-to-fish/p/AviDKaos/BetterSkinRolls/ ,
   GitHub release https://github.com/AviDKaos/BetterSkinRolls/releases/tag/v1.0.0 . Not in the modpack yet (hub task).
+- **1.0.1 hotfix (2026-12-09, bug audit)**: patches applied one class per try (`Plugin.ApplyPatches`); host marks the
+  lobby `on` only if `RollRandomPatch` applied with both setters (`Plugin.HostFilterReady`); `RollPatch` also swaps
+  locally with a modded host when the wheel still holds a completed weapon (host used stale member data); the 1 s
+  tick refreshes the strikes when local progress changes. `/slots` on a vanilla host vs. the local swap: documented in
+  the README (the client can't tell a forced prize from a normal one). Not tested in game yet.

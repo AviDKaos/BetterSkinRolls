@@ -56,7 +56,7 @@ namespace BetterSkinRolls
                     _lastMember = member;
                 }
 
-                if (InstanceFinder.IsServerStarted)
+                if (InstanceFinder.IsServerStarted && Plugin.HostFilterReady)
                 {
                     const string host = "on";
                     // Only the owner can set lobby data; the call just fails for anyone else.

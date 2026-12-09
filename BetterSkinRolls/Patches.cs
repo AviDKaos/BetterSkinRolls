@@ -46,6 +46,9 @@ namespace BetterSkinRolls
         private static readonly MethodInfo SetAvailableItems = AccessTools.PropertySetter(typeof(SlotMachine), nameof(SlotMachine.AvailableItems));
         private static readonly MethodInfo SetExcludeBoat = AccessTools.PropertySetter(typeof(SlotMachine), nameof(SlotMachine.ExcludeBoat));
 
+        /// <summary>False when a game update removed a setter: the prefix then does nothing.</summary>
+        internal static bool CanFilter => SetAvailableItems != null && SetExcludeBoat != null;
+
         internal struct Saved
         {
             public bool Active;
@@ -138,8 +141,10 @@ namespace BetterSkinRolls
                     return; // the host already filtered its own rolls in RollRandom
                 if (!Plugin.Enabled.Value || itemIDs == null || itemSkins == null)
                     return;
-                if (LobbySync.GetHostState() != LobbySync.HostState.Vanilla)
-                    return; // a modded host already filtered this roll for us
+                // A modded host normally filtered this roll already, so no slot below matches and nothing changes.
+                // A slot can still match when the host used progress we hadn't shared yet (a second fish rolling
+                // right after the first prize completed a weapon): then change it here, like with a vanilla host.
+                bool vanillaHost = LobbySync.GetHostState() == LobbySync.HostState.Vanilla;
 
                 var done = SkinProgress.LocalCompleted();
                 if (done == null || done.Count == 0)
@@ -176,7 +181,8 @@ namespace BetterSkinRolls
                     changed++;
                 }
                 if (changed > 0 && Plugin.LogRolls.Value)
-                    Plugin.Log.LogInfo($"Vanilla host, changed locally: {changed} slot(s) of completed collections " +
+                    Plugin.Log.LogInfo($"{(vanillaHost ? "Vanilla host" : "Modded host used old progress")}, changed locally: " +
+                                       $"{changed} slot(s) of completed collections " +
                                        $"{SkinProgress.Encode(done)}");
             }
             catch (Exception e)

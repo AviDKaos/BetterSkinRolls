@@ -1,3 +1,4 @@
+using System;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -20,7 +21,40 @@ namespace BetterSkinRolls
         internal static ConfigEntry<bool> StrikeCompletedPrizes;
         internal static ConfigEntry<bool> LogRolls;
 
+        /// <summary>
+        /// True once the host-side filter (<see cref="RollRandomPatch"/>) is in place. A host only marks the lobby as
+        /// modded when this is true, otherwise modded clients would stop changing their own rolls and nobody would.
+        /// </summary>
+        internal static bool HostFilterReady;
+
         private float _nextSync;
+        private string _lastProgress;
+
+        /// <summary>
+        /// Patches each class on its own: a game update that renames one target then costs only that feature, not
+        /// every patch after it.
+        /// </summary>
+        private static void ApplyPatches(Harmony harmony)
+        {
+            foreach (var type in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+            {
+                if (type.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0)
+                    continue;
+                try
+                {
+                    harmony.CreateClassProcessor(type).Patch();
+                    if (type == typeof(RollRandomPatch))
+                        HostFilterReady = RollRandomPatch.CanFilter;
+                }
+                catch (Exception e)
+                {
+                    Log.LogError($"Could not apply {type.Name}, that part of the mod is off: {e.Message}");
+                }
+            }
+            if (!HostFilterReady)
+                Log.LogWarning("The host-side filter is off: when you host, the lobby is not marked as having the mod, " +
+                               "so other modded players change their own rolls instead.");
+        }
 
         private void Awake()
         {
@@ -39,7 +73,7 @@ namespace BetterSkinRolls
             Enabled.SettingChanged += (_, __) => { LobbySync.PublishNow(); Patches.RefreshPrizes(); GameMenus.Refresh(); };
             StrikeCompletedPrizes.SettingChanged += (_, __) => { Patches.RefreshPrizes(); GameMenus.Refresh(); };
 
-            new Harmony(PluginGuid).PatchAll(typeof(Plugin).Assembly);
+            ApplyPatches(new Harmony(PluginGuid));
             Log.LogInfo($"{PluginName} {PluginVersion} loaded");
         }
 
@@ -50,6 +84,21 @@ namespace BetterSkinRolls
                 return;
             _nextSync = Time.unscaledTime + 1f;
             LobbySync.Publish(false);
+
+            // Progress can change outside a roll (e.g. another mod unlocking or locking skins): keep the struck
+            // prizes in step with it.
+            string progress = null;
+            try
+            {
+                var done = SkinProgress.LocalCompleted();
+                progress = done == null ? null : SkinProgress.Encode(done);
+            }
+            catch { }
+            if (progress != _lastProgress)
+            {
+                _lastProgress = progress;
+                Patches.RefreshPrizes();
+            }
         }
     }
 }

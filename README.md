@@ -13,6 +13,8 @@ The host is the one who rolls the wheel, so:
 - **Host without the mod**: your own rolls are changed on your side only. You still get a skin of a weapon you
   haven't finished, but the other players see the original wheel and prize. If you'd rather see the same wheel as
   everyone, turn *Skip completed weapons* off for that game.
+  A prize the host forces with the game's `/slots` command can also be changed this way, if it's a weapon you
+  completed.
 - Players without the mod always get vanilla rolls.
 
 The mod shares which weapons you completed through Steam lobby data, so vanilla players never receive anything new.
