@@ -133,6 +133,9 @@ namespace BetterSkinRolls
     [HarmonyPatch(typeof(SlotMachine), nameof(SlotMachine.Roll))]
     internal static class RollPatch
     {
+        /// <summary>How long a modded host may lag behind our progress: 1 s publish tick plus Steam propagation.</summary>
+        private const float StaleProgressSeconds = 15f;
+
         private static void Prefix(Player roller, byte[] itemIDs, byte[] itemSkins)
         {
             try
@@ -141,9 +144,10 @@ namespace BetterSkinRolls
                     return; // the host already filtered its own rolls in RollRandom
                 if (!Plugin.Enabled.Value || itemIDs == null || itemSkins == null)
                     return;
-                // A modded host normally filtered this roll already, so no slot below matches and nothing changes.
-                // A slot can still match when the host used progress we hadn't shared yet (a second fish rolling
-                // right after the first prize completed a weapon): then change it here, like with a vanilla host.
+                // A modded host already filtered this roll with the progress it had. It can still be missing a
+                // weapon completed a moment ago (a second fish rolling right after the first prize completed it):
+                // change only those slots here. Older completed weapons on the wheel were put there by the host on
+                // purpose (its /slots cheat), so they stay.
                 bool vanillaHost = LobbySync.GetHostState() == LobbySync.HostState.Vanilla;
 
                 var done = SkinProgress.LocalCompleted();
@@ -165,6 +169,8 @@ namespace BetterSkinRolls
                 for (int i = 0; i < n; i++)
                 {
                     if (!done.Contains(itemIDs[i]))
+                        continue;
+                    if (!vanillaHost && !SkinProgress.CompletedRecently(itemIDs[i], StaleProgressSeconds))
                         continue;
                     var from = SkinProgress.PresetFor(itemIDs[i]);
                     if (!from || itemSkins[i] >= from.Skins.Count)

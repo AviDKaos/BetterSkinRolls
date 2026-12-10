@@ -49,6 +49,8 @@ Weapons whose skins are all unlocked stop showing up on the slot machine, with t
   GitHub release https://github.com/AviDKaos/BetterSkinRolls/releases/tag/v1.0.0 . Not in the modpack yet (hub task).
 - **1.0.1 hotfix (2026-12-09, bug audit)**: patches applied one class per try (`Plugin.ApplyPatches`); host marks the
   lobby `on` only if `RollRandomPatch` applied with both setters (`Plugin.HostFilterReady`); `RollPatch` also swaps
-  locally with a modded host when the wheel still holds a completed weapon (host used stale member data); the 1 s
-  tick refreshes the strikes when local progress changes. `/slots` on a vanilla host vs. the local swap: documented in
-  the README (the client can't tell a forced prize from a normal one). Not tested in game yet.
+  locally with a modded host, but only for weapons completed in the last 15 s (`SkinProgress.CompletedRecently`; the
+  host used stale member data), so a modded host's `/slots` prize stays; the 1 s tick refreshes the strikes when local
+  progress changes. `/slots` on a vanilla host vs. the local swap: documented in the README (the client can't tell a
+  forced prize from a normal one). Tested in game 2026-12-09 (before the 15 s limit): solo roll + strikes, DevTools
+  unlock/lock refreshing strikes, modded host + modded client. Not reproduced: the stale-progress swap itself.

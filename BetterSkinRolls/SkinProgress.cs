@@ -66,8 +66,32 @@ namespace BetterSkinRolls
             }
             if (IsComplete(PresetFor(BoatId), save.UnlockedBoatSkins))
                 done.Add(BoatId);
+            Track(done);
             return done;
         }
+
+        /// <summary>When each collection was first seen complete (unscaled time); dropped when it stops being complete.</summary>
+        private static readonly Dictionary<byte, float> CompletedSince = new Dictionary<byte, float>();
+
+        private static void Track(HashSet<byte> done)
+        {
+            var gone = new List<byte>();
+            foreach (var id in CompletedSince.Keys)
+                if (!done.Contains(id))
+                    gone.Add(id);
+            foreach (var id in gone)
+                CompletedSince.Remove(id);
+            foreach (var id in done)
+                if (!CompletedSince.ContainsKey(id))
+                    CompletedSince[id] = Time.unscaledTime;
+        }
+
+        /// <summary>
+        /// True when the collection became complete in the last <paramref name="seconds"/>, so a modded host may not
+        /// have received it through the lobby data yet.
+        /// </summary>
+        public static bool CompletedRecently(byte id, float seconds) =>
+            CompletedSince.TryGetValue(id, out var since) && Time.unscaledTime - since < seconds;
 
         private static bool IsComplete(SkinPreset preset, List<byte> unlocked)
         {
