@@ -54,3 +54,4 @@ Weapons whose skins are all unlocked stop showing up on the slot machine, with t
   progress changes. `/slots` on a vanilla host vs. the local swap: documented in the README (the client can't tell a
   forced prize from a normal one). Tested in game 2026-12-09 (before the 15 s limit): solo roll + strikes, DevTools
   unlock/lock refreshing strikes, modded host + modded client. Not reproduced: the stale-progress swap itself.
+- **1.0.1 published 2026-12-09**: GitHub release https://github.com/AviDKaos/BetterSkinRolls/releases/tag/v1.0.1 .
